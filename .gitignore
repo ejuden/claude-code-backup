@@ -31,3 +31,6 @@ dist/
 # Windows
 Thumbs.db
 desktop.ini
+
+# Claude Code per-project local state (settings.local.json etc.)
+.claude/
