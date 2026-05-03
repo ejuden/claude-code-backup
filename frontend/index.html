@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Claude Code Backup — Settings</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="dot" id="status-dot"></div>
+    <h1>Claude Code Backup</h1>
+  </div>
+  <p id="status-summary" class="status-summary">Loading…</p>
+  <p id="status-detail" class="status-detail hidden"></p>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="settings">Settings</button>
+  <button class="tab" data-tab="archives">Archives</button>
+  <button class="tab" data-tab="restore">Restore</button>
+  <button class="tab" data-tab="activity">Activity</button>
+  <button class="tab" data-tab="about">About</button>
+</nav>
+
+<main>
+
+  <!-- ============== SETTINGS TAB ============== -->
+  <section id="tab-settings" class="tab-panel active">
+    <div class="field">
+      <label for="source_dir">Source folder (your Claude Code config)</label>
+      <div class="row">
+        <input id="source_dir" type="text" />
+        <button class="secondary" data-pick="source_dir">Choose…</button>
+      </div>
+      <small>Default: <code>~/.claude</code> — only change this if your config lives elsewhere.</small>
+    </div>
+
+    <div class="field">
+      <label for="destination_dir">Backup folder</label>
+      <div class="row">
+        <input id="destination_dir" type="text" placeholder="Pick a folder (Dropbox, external drive, etc.)" />
+        <button class="secondary" data-pick="destination_dir">Choose…</button>
+      </div>
+      <small>Archives and the shared <code>logs/backup.log</code> are written here.</small>
+    </div>
+
+    <div class="field-row">
+      <div class="field third">
+        <label for="schedule_hour">Daily time (24h)</label>
+        <div class="row">
+          <input id="schedule_hour" type="number" min="0" max="23" />
+          <span class="time-sep">:</span>
+          <input id="schedule_minute" type="number" min="0" max="59" />
+        </div>
+      </div>
+      <div class="field third">
+        <label for="retention_days">Keep last N dailies</label>
+        <input id="retention_days" type="number" min="1" max="365" />
+      </div>
+      <div class="field third">
+        <label for="stale_threshold_hours">Stale threshold (hours)</label>
+        <input id="stale_threshold_hours" type="number" min="1" max="168" />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field half">
+        <label for="refresh_interval_minutes">Status refresh (minutes)</label>
+        <input id="refresh_interval_minutes" type="number" min="1" max="60" />
+      </div>
+      <div class="field half">
+        <label class="check">
+          <input id="catch_up_on_launch" type="checkbox" />
+          Run catch-up backup at launch if today's is missing
+        </label>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field half">
+        <label class="check">
+          <input id="auto_launch" type="checkbox" />
+          Launch at login (auto-start)
+        </label>
+      </div>
+      <div class="field half">
+        <label class="check">
+          <input id="notify_on_red" type="checkbox" />
+          Notify when status goes red
+        </label>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="encryption_passphrase">Encryption passphrase (optional)</label>
+      <input id="encryption_passphrase" type="password" placeholder="Leave empty for unencrypted .tar.gz archives" autocomplete="new-password" />
+      <small>
+        When set, archives are written as <code>.tar.gz.age</code> (passphrase-encrypted).
+        <strong>Lose this and you cannot restore.</strong> Existing unencrypted archives stay restorable.
+      </small>
+    </div>
+
+    <div class="actions">
+      <button id="save" class="primary">Save Settings</button>
+      <span id="save-status" class="hint"></span>
+    </div>
+  </section>
+
+  <!-- ============== ARCHIVES TAB ============== -->
+  <section id="tab-archives" class="tab-panel">
+    <div class="actions">
+      <button id="backup-now" class="primary">Backup Now</button>
+      <button id="open-dest" class="secondary">Open Backups Folder</button>
+      <button id="open-log" class="secondary">Open Log</button>
+    </div>
+    <table id="archives-table">
+      <thead><tr><th>Filename</th><th>Modified</th><th>Size</th><th>Kind</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="archives-empty" class="empty hidden">No archives yet — run a backup.</p>
+  </section>
+
+  <!-- ============== RESTORE TAB ============== -->
+  <section id="tab-restore" class="tab-panel">
+    <div class="field">
+      <label>Archive to restore</label>
+      <div class="row">
+        <input id="restore_archive" type="text" placeholder="Pick a .tar.gz or .tar.gz.age file" />
+        <button class="secondary" data-pick="restore_archive">Choose…</button>
+        <button id="preview" class="secondary">Preview</button>
+      </div>
+    </div>
+    <div id="preview-panel" class="preview-panel hidden">
+      <h4>Top-level entries in this archive:</h4>
+      <table id="preview-table">
+        <thead><tr><th>Path</th><th>Size</th><th>Type</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="field">
+      <label>Restore to</label>
+      <div class="row">
+        <input id="restore_target" type="text" placeholder="Default: ~/.claude" />
+        <button class="secondary" data-pick="restore_target">Choose…</button>
+      </div>
+    </div>
+    <div class="field" id="restore-passphrase-field">
+      <label for="restore_passphrase">Decryption passphrase (encrypted archive)</label>
+      <input id="restore_passphrase" type="password" placeholder="Required for .tar.gz.age archives" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label class="check">
+        <input id="remap_user_enabled" type="checkbox" />
+        Rewrite username in encoded project paths
+      </label>
+      <div class="row">
+        <input id="remap_user_old" type="text" placeholder="Old username (auto-detected)" disabled />
+        <span class="time-sep">→</span>
+        <input id="remap_user_new" type="text" placeholder="New username" disabled />
+      </div>
+      <small>
+        Backup directory names like <code>-Users-OLD-Projects-Foo</code> are
+        rewritten to <code>-Users-NEW-Projects-Foo</code> so memory loads under
+        your current account. Auto-fills from the archive when you pick one.
+      </small>
+    </div>
+    <div class="actions">
+      <button id="restore" class="primary">Restore</button>
+      <span id="restore-status" class="hint"></span>
+    </div>
+  </section>
+
+  <!-- ============== ACTIVITY TAB ============== -->
+  <section id="tab-activity" class="tab-panel">
+    <div class="actions">
+      <button id="refresh-activity" class="secondary">Refresh</button>
+      <span class="hint">Most recent backup runs (newest first).</span>
+    </div>
+    <table id="activity-table">
+      <thead><tr><th>When</th><th>Outcome</th><th>Manual</th><th>Detail</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="activity-empty" class="empty hidden">No log entries yet.</p>
+  </section>
+
+  <!-- ============== ABOUT TAB ============== -->
+  <section id="tab-about" class="tab-panel">
+    <div class="about">
+      <h2 id="about-name">Claude Code Backup</h2>
+      <p>Version <code id="about-version">…</code> · <span id="about-license">MIT</span></p>
+      <p>
+        <a id="about-repo" href="#" target="_blank" rel="noopener">View on GitHub →</a>
+      </p>
+      <p class="muted">
+        Cross-platform tray app that backs up your <code>~/.claude</code> config on a daily schedule.
+        Archives are plain <code>.tar.gz</code> (or <code>.tar.gz.age</code> if encryption is enabled) — recoverable with <code>tar -xzf</code> directly if the app ever breaks.
+      </p>
+      <p class="muted">
+        Settings live at the OS-standard config directory:
+      </p>
+      <ul class="muted">
+        <li>macOS: <code>~/Library/Application Support/ClaudeCodeBackup/settings.json</code></li>
+        <li>Windows: <code>%APPDATA%\ClaudeCodeBackup\settings.json</code></li>
+        <li>Linux: <code>~/.config/ClaudeCodeBackup/settings.json</code></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="settings.js"></script>
+</body>
+</html>
